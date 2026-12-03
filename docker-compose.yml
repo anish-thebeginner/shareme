@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    volumes: ["shareme-data:/app/data"]
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile", "caddy-data:/data"]
+    depends_on: [app]
+    restart: unless-stopped
+  minio: # local S3 for testing: docker compose --profile s3 up -d, then set S3_* as in .env.example
+    image: minio/minio
+    command: server /data
+    ports: ["127.0.0.1:9000:9000"]
+    profiles: ["s3"]
+    environment: { MINIO_ROOT_USER: shareme, MINIO_ROOT_PASSWORD: change-me-please }
+    volumes: ["minio-data:/data"]
+  minio-init:
+    image: minio/mc
+    profiles: ["s3"]
+    depends_on: [minio]
+    entrypoint: ["/bin/sh","-c","sleep 4; mc alias set l http://minio:9000 shareme change-me-please; mc mb -p l/shareme"]
+volumes: { shareme-data: {}, caddy-data: {}, minio-data: {} }

@@ -1,0 +1,6 @@
+node_modules
+data
+.env
+.e2e-data
+.git
+test-results

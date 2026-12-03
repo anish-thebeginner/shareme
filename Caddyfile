@@ -1,0 +1,5 @@
+{$DOMAIN:localhost} {
+	@internal path /metrics /healthz
+	respond @internal 404
+	reverse_proxy app:3000
+}
