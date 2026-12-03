@@ -1,0 +1,9 @@
+:root{--bg:#f3f5f2;--fg:#17211b;--mut:#5c6b62;--line:#c9d3cc;--ac:#0f6b4f;--err:#a33a2a;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#121a16;--fg:#e6eee9;--mut:#93a39a;--line:#2b3a32;--ac:#4fc79a;--err:#ef8a78}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+.card{width:min(560px,92vw);padding:2rem 0}h1{font:600 2rem/1.2 system-ui;margin:0 0 .5rem}
+#drop{border:2px dashed var(--line);padding:3rem 1rem;text-align:center;cursor:pointer;border-radius:6px}
+#drop.on,#drop:focus-visible{border-color:var(--ac);outline:none}
+label{display:block;margin:.75rem 0 .25rem;color:var(--mut)}input,select{width:100%;padding:.55rem;border:1px solid var(--line);background:transparent;color:inherit;border-radius:4px;font:inherit}
+button,.btn{display:inline-block;margin-top:1rem;padding:.65rem 1.2rem;background:var(--ac);color:var(--bg);border:0;border-radius:4px;font:600 1rem system-ui;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}progress{width:100%;margin-top:1rem}.err{color:var(--err)}code{word-break:break-all;font-size:.8rem}.sum{color:var(--mut)}a{color:var(--ac)}
