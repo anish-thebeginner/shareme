@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ShareMe</title>
+<link rel=stylesheet href=/style.css>
+<main class=card>
+<h1>Send a file. No account.</h1><p class=sum id=sub>Only people with the link can download it.</p>
+<div id=drop tabindex=0 role=button><span id=dn>Drop a file here or click to choose</span><input id=f type=file hidden></div>
+<label>Keep for<select id=days><option value=1>1 day<option value=7 selected>7 days<option value=30>30 days</select></label>
+<label>Password (optional)<input id=pw type=password autocomplete=new-password></label>
+<label>Download limit (optional)<input id=max type=number min=1 placeholder="Unlimited"></label>
+<div id=ts></div><button id=go disabled>Upload</button><progress id=p max=100 value=0 hidden></progress><p id=msg class=err></p>
+<div id=out hidden><label>Share link</label><input id=l readonly onfocus=this.select()>
+<label>Manage link</label><input id=m readonly onfocus=this.select()><p id=note class=sum></p></div>
+<p class=sum><a href=/privacy>Privacy and takedown</a></p></main>
+<script>
+const $=i=>document.getElementById(i);let file,cfg={},tok='';
+const J=(u,o={})=>fetch(u,o).then(async r=>({ok:r.ok,d:await r.json().catch(()=>({}))}));
+fetch('/config.json').then(r=>r.json()).then(c=>{cfg=c;const fmt=b=>b>=1024**3?b/1024**3+' GB':Math.round(b/1048576)+' MB';$('sub').textContent='Up to '+fmt(c.maxBytes)+'. Only people with the link can download it.';[...$('days').options].forEach(o=>{if(+o.value>c.maxDays)o.remove()});if(c.turnstileSiteKey){const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=ts';s.async=true;document.head.append(s)}});
+window.ts=()=>turnstile.render('#ts',{sitekey:cfg.turnstileSiteKey,callback:t=>tok=t});
+const pick=x=>{if(!x)return;file=x;$('dn').textContent=x.name;$('go').disabled=false};
+$('drop').onclick=()=>$('f').click();$('drop').onkeydown=e=>e.key=='Enter'&&$('f').click();$('f').onchange=e=>pick(e.target.files[0]);
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('on')};$('drop').ondragleave=()=>$('drop').classList.remove('on');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('on');pick(e.dataTransfer.files[0])};
+const put=(id,off,n)=>new Promise(res=>{const x=new XMLHttpRequest();x.open('PATCH','/api/uploads/'+id);
+ x.setRequestHeader('Content-Type','application/octet-stream');x.setRequestHeader('Upload-Offset',off);
+ x.upload.onprogress=e=>$('p').value=(off+e.loaded)/file.size*100;
+ const done=async()=>{const r=await J('/api/uploads/'+id);res(r.ok?r.d.received:off)};
+ x.onload=done;x.onerror=()=>setTimeout(done,2000);x.send(file.slice(off,off+n))});
+async function up(){
+ const k='sm:'+file.name+file.size+file.lastModified;let id=localStorage[k];
+ if(id&&!(await J('/api/uploads/'+id)).ok)id=null;
+ if(!id){if(cfg.turnstileSiteKey&&!tok)throw 'Complete the bot check first.';
+  const r=await J('/api/uploads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:file.name,size:file.size,days:$('days').value,maxDownloads:$('max').value,password:$('pw').value,turnstile:tok})});
+  if(!r.ok)throw r.d.error;id=r.d.id;localStorage[k]=id}
+ const st=(await J('/api/uploads/'+id)).d;let off=st.received,bad=0;
+ while(off<file.size){const n=await put(id,off,st.chunkBytes);bad=n>off?0:bad+1;if(bad>8)throw 'Upload failed. Your progress was saved; retry to resume.';off=n}
+ const r=await J('/api/uploads/'+id+'/complete',{method:'POST'});if(!r.ok)throw r.d.error;delete localStorage[k];return r.d}
+$('go').onclick=async()=>{$('go').disabled=true;$('msg').textContent='';$('p').hidden=false;
+ try{const r=await up();$('l').value=r.link;$('m').value=r.manageLink;$('note').textContent=r.notice;$('out').hidden=false}
+ catch(e){$('msg').textContent=e;$('go').disabled=false;tok='';window.turnstile&&turnstile.reset()}};
+</script>
